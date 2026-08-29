@@ -15,6 +15,7 @@ router = APIRouter(
     tags=["Categories"]
 )
 
+# CREATE CATEGORY
 
 @router.post(
     "/",
@@ -33,6 +34,7 @@ def create_category(
 
     return category
 
+# READ ALL CATEGORIES
 
 @router.get(
     "/",
@@ -43,6 +45,7 @@ def get_categories(
 ):
     return db.query(Category).all()
 
+# READ SINGLE CATEGORY
 
 @router.get(
     "/{category_id}",
@@ -65,3 +68,64 @@ def get_category(
         )
 
     return category
+
+# UPDATE CATEGORY
+
+@router.put(
+    "/{category_id}",
+    response_model=CategoryResponse
+)
+def update_category(
+    category_id: int,
+    data: CategoryCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    category = (
+        db.query(Category)
+        .filter(Category.id == category_id)
+        .first()
+    )
+
+    if not category:
+        raise HTTPException(
+            status_code=404,
+            detail="Category not found"
+        )
+
+    category.name = data.name
+
+    db.commit()
+    db.refresh(category)
+
+    return category
+
+
+# DELETE CATEGORY
+
+@router.delete(
+    "/{category_id}"
+)
+def delete_category(
+    category_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    category = (
+        db.query(Category)
+        .filter(Category.id == category_id)
+        .first()
+    )
+
+    if not category:
+        raise HTTPException(
+            status_code=404,
+            detail="Category not found"
+        )
+
+    db.delete(category)
+    db.commit()
+
+    return {
+        "message": "Category deleted successfully"
+    }
